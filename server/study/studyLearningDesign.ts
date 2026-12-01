@@ -110,7 +110,7 @@ REGLAS:
 6. Usa grupos pedagógicos coherentes. Sus títulos organizan los conocimientos y no cuentan como nuevos objetivos.
 7. Trabaja únicamente con los aliases suministrados y devuelve el JSON del esquema.`;
 
-export function parseStudyLearningDesignAIResponse(rawResponse: string, compact = false): StudyLearningDesignAIResponse {
+export function parseStudyLearningDesignAIResponse(rawResponse: string, compact = false, ignoreEssentialTargets = false): StudyLearningDesignAIResponse {
   let cleaned = rawResponse.trim();
   cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
   const firstObject = cleaned.indexOf("{");
@@ -119,7 +119,7 @@ export function parseStudyLearningDesignAIResponse(rawResponse: string, compact 
     cleaned = cleaned.slice(firstObject, lastObject + 1);
   }
   const value = JSON.parse(cleaned);
-  return compact ? expandCompactLearningDesign(value) : value as StudyLearningDesignAIResponse;
+  return compact ? expandCompactLearningDesign(value, ignoreEssentialTargets) : value as StudyLearningDesignAIResponse;
 }
 
 function stableGroupId(title: string, order: number): string {
@@ -347,6 +347,7 @@ async function designLesson(
   });
   const prompt = buildStudyLearningDesignPrompt(knowledgeItems, reverseAliases, existingSupportTargets);
   const itemIds = knowledgeItems.map(item => item.id);
+  const usesLocalModel = Boolean(process.env.LUMOSTUDY_LOCAL_AI_URL);
   let errors: string[] = [];
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -360,7 +361,7 @@ async function designLesson(
       const requestDesign = async () => {
         try {
           const raw = await provider.analyze(request, system, schema, signal, options);
-          const parsed = parseStudyLearningDesignAIResponse(raw, compact);
+          const parsed = parseStudyLearningDesignAIResponse(raw, compact, usesLocalModel);
           const validation = validateAndTranslateStudyLearningDesign(parsed, knowledgeItems, aliasToKnowledgeItemId);
           if (!validation.design) throw new InvalidLearningDesignResponse(validation.errors);
           return { validation };
@@ -407,7 +408,8 @@ export async function generateStudyLearningDesign(
   signal?: AbortSignal,
   checkpoint?: LessonAnalysisCheckpoint
 ) {
-  let result = await designLesson(provider, knowledgeItems, existingSupportTargets, signal, knowledgeItems.length >= 20, checkpoint);
+  const compact = knowledgeItems.length >= 20 || Boolean(process.env.LUMOSTUDY_LOCAL_AI_URL);
+  let result = await designLesson(provider, knowledgeItems, existingSupportTargets, signal, compact, checkpoint);
   if (!result.design && knowledgeItems.length > 8) {
     console.warn("[StudyPackage] Reanudando organización pedagógica por grupos", { concepts: knowledgeItems.length });
     result = await designLessonInGroups(knowledgeItems,

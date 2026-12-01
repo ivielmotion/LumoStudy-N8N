@@ -22,7 +22,7 @@ app.post("/internal/n8n/material-worker", async (_req, res) => {
       return res.json({ status: "idle" });
     }
     console.info("[n8n] Turno de procesamiento aceptado.");
-    void runNextMaterialJob().finally(() => { busy = false; });
+    void runNextMaterialJob(45 * 60_000).finally(() => { busy = false; });
     return res.status(202).json({ status: "accepted" });
   } catch {
     busy = false;

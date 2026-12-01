@@ -36,13 +36,13 @@ export const compactLearningDesignInstruction = [
   "FORMATO DE RESPUESTA: emite solo el objeto compacto del esquema actual.",
   "Cada grupo tiene un título y un resumen corto. Numéralos desde cero según su posición en groups.",
   "Cada alias aparece una vez en items: id, role, group y targets.",
-  "targets solo incluye IDs esenciales que ese concepto explica o ilustra. Usa [] cuando no corresponda.",
+  "Un elemento essential siempre lleva targets: []. Solo component y support pueden apuntar a los esenciales que explican o ilustran.",
   "No dupliques listas de aliases ni incluyas razonamiento o texto fuera del JSON."
 ].join(" ");
 
 const roleKeys = { essential: "essentialAliases", component: "componentAliases", support: "supportAliases" } as const;
 
-export function expandCompactLearningDesign(value: unknown): StudyLearningDesignAIResponse {
+export function expandCompactLearningDesign(value: unknown, ignoreEssentialTargets = false): StudyLearningDesignAIResponse {
   const input = value as {
     groups?: Array<{ title: unknown; summary: unknown }>;
     items?: Array<{ id: unknown; role: unknown; group: unknown; targets: unknown }>;
@@ -69,7 +69,9 @@ export function expandCompactLearningDesign(value: unknown): StudyLearningDesign
     const field = roleKeys[role];
     output[field].push(item.id);
     output.groups[item.group][field].push(item.id);
-    if (item.targets.length) output.targetMappings.push({ alias: item.id, targetAliases: item.targets });
+    if (item.targets.length && !(ignoreEssentialTargets && role === "essential")) {
+      output.targetMappings.push({ alias: item.id, targetAliases: item.targets });
+    }
   }
   return output;
 }
