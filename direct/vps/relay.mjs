@@ -7,6 +7,7 @@ const [anon, ...keys] = (await readFile('/run/lumo/supabase.internal','utf8')).t
 const pilot = JSON.parse(await readFile('/run/lumo/pilot.json','utf8'));
 const storage = 'http://lumostudy-supabase-cmtou1-api-gw-1:8000';
 const webhook = 'http://automatizaciones-n8nwithpostgres-wboy7d-n8n-1:5678/webhook/lumostudy-direct-v1';
+const appOrigin = 'https://lumostudy-n8n.vercel.app';
 if (!anon || !keys.length || !pilot.password) throw new Error('Falta la configuración privada del VPS.');
 
 const resources = new Map([
@@ -54,12 +55,24 @@ async function serve(request,response) {
   const json=(status,error) => {response.writeHead(status,{'content-type':'application/json'}).end(JSON.stringify({error}));};
   const url=new URL(request.url,'http://localhost');
   const path=url.pathname.slice('/lumo-direct/'.length);
+  const browserUpload=url.pathname==='/lumo-direct/upload' && request.headers.origin===appOrigin;
+  if (browserUpload) {
+    response.setHeader('Access-Control-Allow-Origin',appOrigin);
+    response.setHeader('Vary','Origin');
+    if (request.method==='OPTIONS') {
+      return response.writeHead(204,{
+        'Access-Control-Allow-Methods':'POST',
+        'Access-Control-Allow-Headers':'content-type,x-lumo-time,x-lumo-nonce,x-lumo-signature',
+      }).end();
+    }
+  }
   const resource=path.startsWith('rest/v1/')?path.slice('rest/v1/'.length):'';
   const upload=path==='upload' && request.method==='POST';
   const health=path==='health' && request.method==='GET';
   if (!url.pathname.startsWith('/lumo-direct/') || (!health && !upload && !resources.get(resource)?.includes(request.method))) return json(404,'Ruta no disponible.');
+  if (browserUpload && !authorized(request,Buffer.alloc(0))) return json(403,'La autorización de subida caducó.');
   const body=request.method==='GET'?Buffer.alloc(0):await readBody(request);
-  if (!authorized(request,body)) return json(403,'Acceso al VPS no autorizado.');
+  if (!browserUpload && !authorized(request,body)) return json(403,'Acceso al VPS no autorizado.');
   const token=await accessToken();
   if (health) return response.writeHead(204).end();
   const headers={Authorization:'Bearer '+token,apikey:anon,'accept-profile':'lumo_direct','content-profile':'lumo_direct'};

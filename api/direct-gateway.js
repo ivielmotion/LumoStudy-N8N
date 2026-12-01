@@ -18,6 +18,14 @@ export default async function handler(req, res) {
   if (req.headers.origin && req.headers.origin !== 'https://' + req.headers.host) return res.status(403).end();
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return res.status(503).json({error:'La conexión de LumoStudy aún no está configurada.'});
+  if (req.method === 'GET' && path === 'upload-ticket') {
+    const target = '/lumo-direct/upload';
+    return res.json({
+      url: root + '/upload',
+      headers: signedHeaders(key,'POST',target,Buffer.alloc(0)),
+    });
+  }
+  if (path === 'upload') return res.status(404).end();
 
   url.searchParams.delete('directPath');
   const target = '/lumo-direct/' + path + url.search;
@@ -35,10 +43,14 @@ export default async function handler(req, res) {
   }
 }
 
-function forward(req,target,body,key) {
+function signedHeaders(key, method, target, body) {
   const now = String(Math.floor(Date.now()/1000));
   const nonce = randomUUID();
-  const headers = {'x-lumo-time':now,'x-lumo-nonce':nonce,'x-lumo-signature':signatureFor(key,now,nonce,req.method,target,body)};
+  return {'x-lumo-time':now,'x-lumo-nonce':nonce,'x-lumo-signature':signatureFor(key,now,nonce,method,target,body)};
+}
+
+function forward(req,target,body,key) {
+  const headers = signedHeaders(key,req.method,target,body);
   for(const name of ['content-type','accept','prefer','range','range-unit']) {
     const value=req.headers[name];
     if(typeof value==='string') headers[name]=value;

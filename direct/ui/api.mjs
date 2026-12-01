@@ -64,16 +64,21 @@ export function answer(lesson, kind, item, choice, eventId) {
 }
 
 export async function upload(lessonId, file) {
-  const headers = {};
-  if (!existingAccess) {
+  let target = webhook;
+  let headers;
+  if (existingAccess) {
+    const ticket = await fetch('/api/direct-gateway/upload-ticket', {cache:'no-store'});
+    if (!ticket.ok) throw new Error('No se pudo autorizar la subida del TXT.');
+    ({url:target, headers} = await ticket.json());
+  } else {
     const { data, error } = await db.auth.getSession();
     if (error || !data.session) throw new Error('Inicia sesión para subir el TXT.');
-    headers.Authorization = 'Bearer ' + data.session.access_token;
+    headers = {Authorization:'Bearer ' + data.session.access_token};
   }
   const form = new FormData();
   form.append('lesson_id', lessonId);
   form.append('file', file);
-  const response = await fetch(existingAccess ? '/api/direct-gateway/upload' : webhook, {
+  const response = await fetch(target, {
     body: form, method: 'POST',
     headers,
     signal: AbortSignal.timeout(45000),
