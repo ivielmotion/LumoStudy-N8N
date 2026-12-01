@@ -913,7 +913,7 @@ export default function App({ publicView = false }: { publicView?: boolean }) {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500 font-medium">
-        LumoStudy Skill
+        LumoStudy N8N
       </footer>
 
     </div>

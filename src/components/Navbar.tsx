@@ -78,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                 <span className="truncate whitespace-nowrap text-sm font-extrabold tracking-tight text-slate-900 sm:text-xl">
-                  Lumo<span className="text-indigo-600">Study</span> Skill
+                  Lumo<span className="text-indigo-600">Study</span> N8N
                 </span>
                 <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 hidden xs:inline-block">
                   BENTO AI
