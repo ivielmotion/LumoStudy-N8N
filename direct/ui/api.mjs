@@ -3,17 +3,11 @@ import { createClient } from '@supabase/supabase-js';
 const publicUrl = import.meta.env.VITE_DIRECT_SUPABASE_URL;
 const publicKey = import.meta.env.VITE_DIRECT_SUPABASE_PUBLISHABLE_KEY;
 const webhook = import.meta.env.VITE_DIRECT_N8N_WEBHOOK;
-export const existingAccess = import.meta.env.PROD && location.hostname.startsWith('lumostudy-n8n') && location.hostname.endsWith('.vercel.app');
-export const configured = existingAccess || Boolean(publicUrl && publicKey && webhook);
-export const db = existingAccess
-  ? createClient(location.origin + '/api/direct-gateway', 'private-link', { accessToken: async () => 'private-link' })
+export const hostedDemo = import.meta.env.PROD && location.hostname === 'lumostudy-n8n.vercel.app';
+export const configured = hostedDemo || Boolean(publicUrl && publicKey && webhook);
+export const db = hostedDemo
+  ? createClient(location.origin + '/api/direct-gateway', 'hosted-demo', { accessToken: async () => 'hosted-demo' })
   : configured ? createClient(publicUrl, publicKey) : null;
-
-export async function readExistingSession() {
-  const response = await fetch('/api/web-session', {cache:'no-store'});
-  if (!response.ok) return null;
-  return (await response.json()).authenticated ? {user:{id:'private-owner'}} : null;
-}
 
 async function checked(result) {
   const { data, error } = await result;
@@ -66,7 +60,7 @@ export function answer(lesson, kind, item, choice, eventId) {
 export async function upload(lessonId, file) {
   let target = webhook;
   let headers;
-  if (existingAccess) {
+  if (hostedDemo) {
     const ticket = await fetch('/api/direct-gateway/upload-ticket', {cache:'no-store'});
     if (!ticket.ok) throw new Error('No se pudo autorizar la subida del TXT.');
     ({url:target, headers} = await ticket.json());

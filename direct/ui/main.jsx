@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { configured, db, existingAccess, readExistingSession, readLesson, readMap, readSource, upload } from './api.mjs';
+import { configured, db, hostedDemo, readLesson, readMap, readSource, upload } from './api.mjs';
 import { CourseMap } from './CourseMap.jsx';
 import { Study } from './Study.jsx';
 import './styles.css';
@@ -144,14 +144,10 @@ function Workspace({ session }) {
 }
 
 function App() {
-  const [session, setSession] = useState(undefined);
+  const [session, setSession] = useState(hostedDemo ? {user:{id:'private-owner'}} : undefined);
   const [error, setError] = useState('');
   useEffect(() => {
-    if (!configured) return;
-    if (existingAccess) {
-      readExistingSession().then(setSession).catch(() => setSession(null));
-      return;
-    }
+    if (!configured || hostedDemo) return;
     db.auth.getSession().then(({ data, error }) => { setSession(data.session); if (error) setError(error.message); });
     const { data } = db.auth.onAuthStateChange((_, value) => setSession(value));
     return () => data.subscription.unsubscribe();
@@ -159,12 +155,11 @@ function App() {
   return <main className="shell">
     <header className="top"><div><div className="brand">LumoStudy <span>N8N</span></div>
       <p>Del texto a la práctica</p></div>
-      {session && !existingAccess && <button className="quiet" onClick={() => db.auth.signOut()}>Cerrar sesión</button>}
+      {session && !hostedDemo && <button className="quiet" onClick={() => db.auth.signOut()}>Cerrar sesión</button>}
     </header>
     {!configured ? <section className="panel"><h2>Conexión pendiente</h2><p>Esta copia necesita la dirección de su base de pruebas y del flujo n8n.</p></section>
       : session === undefined ? <p>Cargando sesión…</p>
       : session ? <Workspace key={session.user.id} session={session} />
-      : existingAccess ? <section className="panel"><h2>Acceso privado</h2><p>Abre la app con tu enlace privado de LumoStudy.</p></section>
       : <SignIn error={error} />}
   </main>;
 }

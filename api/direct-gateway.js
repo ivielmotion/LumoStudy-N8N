@@ -3,6 +3,7 @@ import { checkWebAccess } from '../server/http/vercelAccess.mjs';
 import { readBody, signatureFor } from '../direct/vps/signature.mjs';
 
 const root = 'https://lumostudy-supabase.77.216.163.67.sslip.io/lumo-direct';
+const publicDemoHost = 'lumostudy-n8n.vercel.app';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control','private, no-store');
@@ -14,7 +15,9 @@ export default async function handler(req, res) {
     const ok = key && await forward(req,'/lumo-direct/health',Buffer.alloc(0),key).then(r=>r.ok).catch(()=>false);
     return res.status(ok?200:503).json({connected:Boolean(ok)});
   }
-  if (checkWebAccess(req.headers.cookie)!==200) return res.status(403).json({error:'Abre LumoStudy con tu enlace privado.'});
+  if (req.headers.host !== publicDemoHost && checkWebAccess(req.headers.cookie)!==200) {
+    return res.status(403).json({error:'Abre la copia publicada de LumoStudy.'});
+  }
   if (req.headers.origin && req.headers.origin !== 'https://' + req.headers.host) return res.status(403).end();
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return res.status(503).json({error:'La conexión de LumoStudy aún no está configurada.'});
