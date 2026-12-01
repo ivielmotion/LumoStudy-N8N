@@ -1,0 +1,63 @@
+{
+  "id": "LumoNativeMat001",
+  "name": "LumoStudy N8N · Procesar TXT con la interfaz original",
+  "active": false,
+  "nodes": [
+    {
+      "id": "native-upload-trigger",
+      "name": "Al subir un TXT o reintentar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "3e486bf8-9448-4af1-926c-7138ed046dd7",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lumostudy-native-material",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "native-scheduled-trigger",
+      "name": "Retomar pendientes cada minuto",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 210],
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 1 }] } }
+    },
+    {
+      "id": "native-manual-trigger",
+      "name": "Revisar cola ahora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 420],
+      "parameters": {}
+    },
+    {
+      "id": "native-call-worker",
+      "name": "Iniciar motor original con Qwen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [330, 210],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://lumostudy-native-api:3100/internal/n8n/material-worker",
+        "options": { "timeout": 10000 }
+      }
+    }
+  ],
+  "connections": {
+    "Al subir un TXT o reintentar": { "main": [[{ "node": "Iniciar motor original con Qwen", "type": "main", "index": 0 }]] },
+    "Retomar pendientes cada minuto": { "main": [[{ "node": "Iniciar motor original con Qwen", "type": "main", "index": 0 }]] },
+    "Revisar cola ahora": { "main": [[{ "node": "Iniciar motor original con Qwen", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/La_Paz",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  }
+}

@@ -8,6 +8,7 @@ const pilot = JSON.parse(await readFile('/run/lumo/pilot.json','utf8'));
 const storage = 'http://lumostudy-supabase-cmtou1-api-gw-1:8000';
 const webhook = 'http://automatizaciones-n8nwithpostgres-wboy7d-n8n-1:5678/webhook/lumostudy-direct-v1';
 const appOrigin = 'https://lumostudy-n8n.vercel.app';
+const nativeRuntime = 'http://lumostudy-native-api:3100';
 if (!anon || !keys.length || !pilot.password) throw new Error('Falta la configuración privada del VPS.');
 
 const resources = new Map([
@@ -69,19 +70,22 @@ async function serve(request,response) {
   const resource=path.startsWith('rest/v1/')?path.slice('rest/v1/'.length):'';
   const upload=path==='upload' && request.method==='POST';
   const health=path==='health' && request.method==='GET';
-  if (!url.pathname.startsWith('/lumo-direct/') || (!health && !upload && !resources.get(resource)?.includes(request.method))) return json(404,'Ruta no disponible.');
+  const native = /^native\/api\/[\w/-]+$/.test(path);
+  if (!url.pathname.startsWith('/lumo-direct/') || (!native && !health && !upload && !resources.get(resource)?.includes(request.method))) return json(404,'Ruta no disponible.');
   if (browserUpload && !authorized(request,Buffer.alloc(0))) return json(403,'La autorización de subida caducó.');
-  const body=request.method==='GET'?Buffer.alloc(0):await readBody(request);
+  const body=['GET','HEAD'].includes(request.method)?Buffer.alloc(0):await readBody(request,native?4_000_000:600_000);
   if (!browserUpload && !authorized(request,body)) return json(403,'Acceso al VPS no autorizado.');
-  const token=await accessToken();
-  if (health) return response.writeHead(204).end();
-  const headers={Authorization:'Bearer '+token,apikey:anon,'accept-profile':'lumo_direct','content-profile':'lumo_direct'};
+  if (health) {
+    await accessToken();
+    return response.writeHead(204).end();
+  }
+  const headers=native?{}:{Authorization:'Bearer '+await accessToken(),apikey:anon,'accept-profile':'lumo_direct','content-profile':'lumo_direct'};
   for(const name of ['content-type','accept','prefer','range','range-unit']) {
     const value=request.headers[name];
     if (typeof value==='string') headers[name]=value;
   }
-  const target=upload?webhook:storage+'/'+path+url.search;
-  const upstream=await fetch(target,{method:request.method,headers,...(body.length?{body}:{}),signal:AbortSignal.timeout(41000)});
+  const target=native?nativeRuntime+path.slice('native'.length)+url.search:upload?webhook:storage+'/'+path+url.search;
+  const upstream=await fetch(target,{method:request.method,headers,...(body.length?{body}:{}),signal:AbortSignal.timeout(native?48000:41000)});
   const output={};
   for(const name of ['content-type','content-range','content-location']) {
     const value=upstream.headers.get(name);

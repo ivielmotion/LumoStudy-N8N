@@ -29,15 +29,17 @@ interface OpenRouterResponse {
 }
 
 export async function generateStructuredJson(options: StructuredGenerationOptions): Promise<string> {
+  const localUrl = process.env.LUMOSTUDY_LOCAL_AI_URL?.trim();
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (!apiKey) throw new Error("OPENROUTER_API_KEY no configurada.");
+  if (!localUrl && !apiKey) throw new Error("OPENROUTER_API_KEY no configurada.");
 
-  const timeout = AbortSignal.timeout(120_000);
+  const provider = localUrl ? "Qwen" : "OpenRouter";
+  const timeout = AbortSignal.timeout(localUrl ? 720_000 : 120_000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const response = await fetch(localUrl || "https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      ...(!localUrl ? { Authorization: `Bearer ${apiKey}` } : {}),
       "Content-Type": "application/json",
       "X-Title": "LumoStudy Skill"
     },
@@ -50,8 +52,10 @@ export async function generateStructuredJson(options: StructuredGenerationOption
       temperature: options.temperature ?? 0.1,
       max_tokens: Math.min(options.maxTokens ?? defaultMaxTokens, hardMaxTokens),
       stream: false,
-      provider: { require_parameters: true, max_price: maxPrice },
-      reasoning: { effort: "low", exclude: true },
+      ...(!localUrl ? {
+        provider: { require_parameters: true, max_price: maxPrice },
+        reasoning: { effort: "low", exclude: true }
+      } : { chat_template_kwargs: { enable_thinking: false } }),
       ...(options.schema ? {
         response_format: {
           type: "json_schema",
@@ -63,7 +67,7 @@ export async function generateStructuredJson(options: StructuredGenerationOption
   });
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
-    throw new AIProviderRequestError(`OpenRouter rechazó la solicitud (${response.status}).`, response.status);
+    throw new AIProviderRequestError(`${provider} rechazó la solicitud (${response.status}).`, response.status);
   }
 
   let data: OpenRouterResponse;
@@ -71,21 +75,21 @@ export async function generateStructuredJson(options: StructuredGenerationOption
     data = await response.json();
   } catch (error) {
     if (signal.aborted) throw signal.reason;
-    throw new AIProviderRequestError("OpenRouter devolvió una respuesta inválida.", undefined, true);
+    throw new AIProviderRequestError(`${provider} devolvió una respuesta inválida.`, undefined, true);
   }
-  if (data?.id && data.usage) {
+  if (!localUrl && data?.id && data.usage) {
     console.info("[OpenRouter] Uso confirmado", { id: data.id, tokens: data.usage.total_tokens, costUsd: data.usage.cost });
   }
   if (data?.error) {
     const status = typeof data.error.code === "number" ? data.error.code : undefined;
-    throw new AIProviderRequestError("OpenRouter informó un error durante la generación.", status);
+    throw new AIProviderRequestError(`${provider} informó un error durante la generación.`, status);
   }
   const choice = data?.choices?.[0];
   if (choice?.finish_reason === "length") {
-    throw new AIProviderRequestError("OpenRouter alcanzó el límite de salida antes de completar la respuesta.", undefined, true, true);
+    throw new AIProviderRequestError(`${provider} alcanzó el límite de salida antes de completar la respuesta.`, undefined, true, true);
   }
   if (typeof choice?.message?.content !== "string" || !choice.message.content.trim()) {
-    throw new AIProviderRequestError("OpenRouter devolvió una respuesta vacía.", undefined, true);
+    throw new AIProviderRequestError(`${provider} devolvió una respuesta vacía.`, undefined, true);
   }
   return choice.message.content;
 }

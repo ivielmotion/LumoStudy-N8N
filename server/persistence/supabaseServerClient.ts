@@ -12,6 +12,8 @@ export function createSupabaseServerClient(): SupabaseClient {
   }
 
   const originKey = process.env.SUPABASE_ORIGIN_KEY;
+  const resilientFetch = createSupabaseReadResilientFetch();
+  const nativeRest = process.env.LUMOSTUDY_NATIVE_POSTGREST === "1";
   return createClient(supabaseUrl, supabaseServiceKey, {
     auth: {
       persistSession: false,
@@ -19,7 +21,13 @@ export function createSupabaseServerClient(): SupabaseClient {
       detectSessionInUrl: false
     },
     global: {
-      fetch: createSupabaseReadResilientFetch(),
+      fetch: nativeRest ? (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        if (url.origin === new URL(supabaseUrl).origin && url.pathname.startsWith("/rest/v1/")) {
+          url.pathname = url.pathname.slice("/rest/v1".length);
+        }
+        return resilientFetch(input instanceof Request ? new Request(url, input) : url, init);
+      } : resilientFetch,
       headers: originKey ? { "X-LumoStudy-Origin": originKey } : undefined
     }
   });
