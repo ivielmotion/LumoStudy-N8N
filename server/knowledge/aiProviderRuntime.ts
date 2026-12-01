@@ -1,4 +1,5 @@
 import { getActiveModel } from "./modelConfig";
+import { readLocalAiStream } from "./localAiStream";
 
 export interface StructuredGenerationOptions {
   prompt: string;
@@ -51,7 +52,7 @@ export async function generateStructuredJson(options: StructuredGenerationOption
       ],
       temperature: options.temperature ?? 0.1,
       max_tokens: Math.min(options.maxTokens ?? defaultMaxTokens, hardMaxTokens),
-      stream: false,
+      stream: Boolean(localUrl),
       ...(!localUrl ? {
         provider: { require_parameters: true, max_price: maxPrice },
         reasoning: { effort: "low", exclude: true }
@@ -72,7 +73,7 @@ export async function generateStructuredJson(options: StructuredGenerationOption
 
   let data: OpenRouterResponse;
   try {
-    data = await response.json();
+    data = localUrl ? await readLocalAiStream(response) : await response.json();
   } catch (error) {
     if (signal.aborted) throw signal.reason;
     throw new AIProviderRequestError(`${provider} devolvió una respuesta inválida.`, undefined, true);
