@@ -172,7 +172,7 @@ export default function App({ publicView = false }: { publicView?: boolean }) {
     }
   };
 
-  const aiConfigured = useAiProviderConfig(!publicView);
+  const aiConfig = useAiProviderConfig(!publicView);
 
   const {
     studyPackageState,
@@ -858,7 +858,7 @@ export default function App({ publicView = false }: { publicView?: boolean }) {
             onDeleteLesson={handleDeleteLesson}
             onPrepareExam={handlePrepareExam}
             onResetUnitProgress={handleResetUnitProgress}
-            aiConfigured={aiConfigured}
+            aiConfig={aiConfig}
           />
         ) : (
           <Suspense fallback={<p role="status" className="py-8 text-center text-sm text-slate-600">Cargando espacio de estudio…</p>}>

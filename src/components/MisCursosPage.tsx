@@ -4,7 +4,7 @@ import { HierarchyTreeView } from './HierarchyTreeView';
 import type { UnitDocumentUploadResult } from './HierarchyTreeView';
 import { Course } from '../types';
 import { BookOpen, Plus, Loader2, X } from 'lucide-react';
-import { AI_MODEL_LABEL } from '../config/aiProviderConfig';
+import { AI_MODEL, AI_MODEL_LABEL } from '../config/aiProviderConfig';
 
 interface MisCursosPageProps {
   publicView?: boolean;
@@ -30,7 +30,7 @@ interface MisCursosPageProps {
   onDeleteLesson: (lessonId: string) => Promise<void>;
   onPrepareExam?: (unitId: string) => void;
   onResetUnitProgress?: (unitId: string) => Promise<void>;
-  aiConfigured: boolean | null;
+  aiConfig: { activeModel: string; configured: boolean } | null;
 }
 
 export const MisCursosPage: React.FC<MisCursosPageProps> = ({
@@ -57,7 +57,7 @@ export const MisCursosPage: React.FC<MisCursosPageProps> = ({
   onDeleteLesson,
   onPrepareExam,
   onResetUnitProgress,
-  aiConfigured
+  aiConfig
 }) => {
   const [showCreateCourseForm, setShowCreateCourseForm] = useState(false);
   const [courseTitle, setCourseTitle] = useState('');
@@ -137,8 +137,10 @@ export const MisCursosPage: React.FC<MisCursosPageProps> = ({
               <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider leading-none">
                 IA de pruebas
               </span>
-              <span className="mt-0.5 text-xs font-bold text-slate-700">OpenRouter · {AI_MODEL_LABEL}</span>
-              {aiConfigured === false && <span className="text-[10px] text-amber-700">Falta configurar la clave</span>}
+              <span className="mt-0.5 text-xs font-bold text-slate-700">
+                {aiConfig?.activeModel && aiConfig.activeModel !== AI_MODEL ? aiConfig.activeModel : 'OpenRouter · ' + AI_MODEL_LABEL}
+              </span>
+              {aiConfig?.configured === false && <span className="text-[10px] text-amber-700">Falta configurar la clave</span>}
             </div>
 
             {/* Botón Crear Curso */}
