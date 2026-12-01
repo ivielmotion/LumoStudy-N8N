@@ -362,6 +362,10 @@ async function designLesson(
         try {
           const raw = await provider.analyze(request, system, schema, signal, options);
           const parsed = parseStudyLearningDesignAIResponse(raw, compact, usesLocalModel);
+          if (usesLocalModel && !compact && Array.isArray(parsed?.essentialAliases) && Array.isArray(parsed.targetMappings)) {
+            const essentials = new Set(parsed.essentialAliases);
+            parsed.targetMappings = parsed.targetMappings.filter(mapping => !essentials.has(mapping?.alias));
+          }
           const validation = validateAndTranslateStudyLearningDesign(parsed, knowledgeItems, aliasToKnowledgeItemId);
           if (!validation.design) throw new InvalidLearningDesignResponse(validation.errors);
           return { validation };
@@ -408,8 +412,7 @@ export async function generateStudyLearningDesign(
   signal?: AbortSignal,
   checkpoint?: LessonAnalysisCheckpoint
 ) {
-  const compact = knowledgeItems.length >= 20 || Boolean(process.env.LUMOSTUDY_LOCAL_AI_URL);
-  let result = await designLesson(provider, knowledgeItems, existingSupportTargets, signal, compact, checkpoint);
+  let result = await designLesson(provider, knowledgeItems, existingSupportTargets, signal, knowledgeItems.length >= 20, checkpoint);
   if (!result.design && knowledgeItems.length > 8) {
     console.warn("[StudyPackage] Reanudando organización pedagógica por grupos", { concepts: knowledgeItems.length });
     result = await designLessonInGroups(knowledgeItems,
