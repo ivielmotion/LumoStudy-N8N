@@ -2,28 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci",
-  "buildCommand": "npx vite build",
-  "outputDirectory": "dist",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist-direct",
   "rewrites": [
     {
-      "source": "/api/:path((?!material-queue$).*)",
-      "destination": "/api/lumostudy?__lumoRoute=:path"
+      "source": "/api/direct-gateway/:path*",
+      "destination": "/api/direct-gateway?directPath=:path*"
     }
-  ],
-  "functions": {
-    "api/lumostudy.js": {
-      "maxDuration": 300
-    },
-    "api/material-queue.js": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "lumostudy-material",
-          "retryAfterSeconds": 15,
-          "initialDelaySeconds": 0
-        }
-      ]
-    }
-  }
+  ]
 }

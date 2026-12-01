@@ -4,9 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "start": "node dist/server.cjs",
+    "dev": "vite --config direct/vite.config.mjs",
+    "build": "vite build --config direct/vite.config.mjs",
+    "start": "vite preview --config direct/vite.config.mjs",
+    "dev:legacy": "tsx server.ts",
+    "build:legacy": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "test:n8n-direct": "node --test direct/contract.test.mjs",
+    "workflow:n8n-direct": "node direct/export-workflow.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test-study-package": "tsx server/scripts/testStudyPackage.ts",
@@ -38,8 +42,7 @@
     "test-arcade-mode-coverage": "tsx server/scripts/testArcadeModeCoverage.ts",
     "test-persistence-selection": "tsx server/scripts/testRuntimePersistenceSelection.ts",
     "test-persistence-boundary": "tsx server/scripts/testPersistenceBoundary.ts",
-    "test-persistence-resilience": "tsx server/scripts/testPersistenceResilience.ts",
-    "postinstall": "node scripts/build-vercel-runtime.mjs"
+    "test-persistence-resilience": "tsx server/scripts/testPersistenceResilience.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",
