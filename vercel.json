@@ -6,8 +6,8 @@
   "outputDirectory": "dist-direct",
   "rewrites": [
     {
-      "source": "/api/direct-gateway/:path*",
-      "destination": "/api/direct-gateway?directPath=:path*"
+      "source": "/api/direct-gateway/:directPath*",
+      "destination": "/api/direct-gateway?directPath=:directPath*"
     }
   ]
 }
