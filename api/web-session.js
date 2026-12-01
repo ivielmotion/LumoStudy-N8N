@@ -1,4 +1,4 @@
-import { checkWebAccess, exchangeOwnerLink } from '../server/http/vercelAccess.ts';
+import { checkWebAccess, exchangeOwnerLink } from '../server/http/vercelAccess.mjs';
 
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');

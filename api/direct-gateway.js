@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { checkWebAccess } from '../server/http/vercelAccess.ts';
+import { checkWebAccess } from '../server/http/vercelAccess.mjs';
 import { readBody, signatureFor } from '../direct/vps/signature.mjs';
 
 const root = 'https://lumostudy-supabase.77.216.163.67.sslip.io/lumo-direct';
