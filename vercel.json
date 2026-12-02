@@ -3,15 +3,5 @@
   "framework": "vite",
   "installCommand": "npm ci",
   "buildCommand": "npx vite build",
-  "outputDirectory": "dist",
-  "rewrites": [
-    {
-      "source": "/api/direct-gateway/:directPath*",
-      "destination": "/api/direct-gateway?directPath=:directPath*"
-    },
-    {
-      "source": "/api/:nativePath((?!direct-gateway|native-gateway|web-session).*)",
-      "destination": "/api/native-gateway?nativePath=:nativePath"
-    }
-  ]
+  "outputDirectory": "dist"
 }

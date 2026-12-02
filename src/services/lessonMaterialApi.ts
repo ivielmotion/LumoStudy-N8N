@@ -1,3 +1,4 @@
+import { fetchLumoApi } from "./apiTransport";
 import type { Lesson, StudyPackage, StudySession } from "../types";
 
 export interface LessonMaterialResult {
@@ -29,7 +30,7 @@ const processingUrl = (lessonId: string, materialId: string) =>
   `/api/lessons/${encodeURIComponent(lessonId)}/materials/${encodeURIComponent(materialId)}/processing`;
 
 export async function checkLessonMaterialPending(lessonId: string, materialId: string, signal: AbortSignal) {
-  const status = await fetch(processingUrl(lessonId, materialId), { signal, cache: "no-store" });
+  const status = await fetchLumoApi(processingUrl(lessonId, materialId), { signal, cache: "no-store" });
   if (status.status >= 500) return undefined;
   return status.status === 202;
 }
@@ -59,7 +60,7 @@ export async function waitForLessonMaterial(response: Response, lessonId: string
     await waitForStatusCheck(signal);
     let status: Response | undefined;
     try {
-      status = await fetch(processingUrl(lessonId, materialId), { signal, cache: "no-store" });
+      status = await fetchLumoApi(processingUrl(lessonId, materialId), { signal, cache: "no-store" });
     } catch {
       signal?.throwIfAborted();
     }
@@ -75,7 +76,7 @@ export async function waitForLessonMaterial(response: Response, lessonId: string
 }
 
 export async function retryLessonMaterial(lessonId: string, materialId: string, signal?: AbortSignal) {
-  const response = await fetch(
+  const response = await fetchLumoApi(
     `/api/lessons/${encodeURIComponent(lessonId)}/materials/${encodeURIComponent(materialId)}/retry`,
     { method: "POST", signal }
   );

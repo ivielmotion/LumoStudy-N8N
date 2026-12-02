@@ -1,3 +1,4 @@
+import { fetchLumoApi } from "./apiTransport";
 import {
   SmaExamAnswer,
   SmaExamAttempt,
@@ -9,7 +10,7 @@ import {
 } from "../smaExamTypes";
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { headers: { "Content-Type": "application/json" }, ...init });
+  const response = await fetchLumoApi(url, { headers: { "Content-Type": "application/json" }, ...init });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo comunicar con el examen SMA.");
   return payload as T;

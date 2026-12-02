@@ -1,3 +1,4 @@
+import { fetchLumoApi } from "./apiTransport";
 import { waitForLessonMaterial } from "./lessonMaterialApi";
 import { ProcessedDocument, TutorMessage, Course, CourseUnit, Lesson, SourceMaterial, StudyPackage, StudySession, TutorStudyContextRequest, CourseLearningState, StudyActivityOutcome } from '../types';
 
@@ -8,7 +9,7 @@ export async function processDocumentFile(
 ): Promise<ProcessedDocument> {
   let response: Response;
   try {
-    response = await fetch('/api/documents/process', {
+    response = await fetchLumoApi('/api/documents/process', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fileName, fileType: 'text/plain', textContent }),
@@ -49,7 +50,7 @@ export async function sendTutorChatMessage(
 ): Promise<{ reply: string; citations: { quote: string; section: string; courseKnowledgeItemIds?: string[] }[]; suggestedFollowups: string[] }> {
   let response: Response;
   try {
-    response = await fetch('/api/tutor/chat', {
+    response = await fetchLumoApi('/api/tutor/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -99,20 +100,20 @@ async function throwApiError(response: Response, fallback: string): Promise<neve
 }
 
 export async function fetchCourses(): Promise<Course[]> {
-  const res = await fetch('/api/courses');
+  const res = await fetchLumoApi('/api/courses');
   if (!res.ok) await throwApiError(res, 'No se pudieron cargar los cursos');
   return res.json();
 }
 
 export async function fetchCourseHierarchy(courseId: string, preferredLessonId?: string | null): Promise<any> {
   const query = preferredLessonId ? `?preloadLessonId=${encodeURIComponent(preferredLessonId)}` : '';
-  const res = await fetch(`/api/courses/${courseId}/hierarchy${query}`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/hierarchy${query}`);
   if (!res.ok) await throwApiError(res, 'No se pudo cargar el contenido del curso');
   return res.json();
 }
 
 export async function createCourse(title: string, description: string): Promise<Course> {
-  const res = await fetch('/api/courses', {
+  const res = await fetchLumoApi('/api/courses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, description })
@@ -122,14 +123,14 @@ export async function createCourse(title: string, description: string): Promise<
 }
 
 export async function deleteCourse(courseId: string): Promise<void> {
-  const res = await fetch(`/api/courses/${courseId}`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}`, {
     method: 'DELETE'
   });
   if (!res.ok) await throwApiError(res, 'Error al eliminar el curso');
 }
 
 export async function createUnit(courseId: string, title: string): Promise<CourseUnit> {
-  const res = await fetch(`/api/courses/${courseId}/units`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title })
@@ -139,7 +140,7 @@ export async function createUnit(courseId: string, title: string): Promise<Cours
 }
 
 export async function createLesson(unitId: string, title: string): Promise<Lesson> {
-  const res = await fetch(`/api/units/${unitId}/lessons`, {
+  const res = await fetchLumoApi(`/api/units/${unitId}/lessons`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title })
@@ -149,7 +150,7 @@ export async function createLesson(unitId: string, title: string): Promise<Lesso
 }
 
 export function submitLessonMaterial(lessonId: string, fileName: string, textContent: string, signal?: AbortSignal) {
-  return fetch(`/api/lessons/${lessonId}/materials`, {
+  return fetchLumoApi(`/api/lessons/${lessonId}/materials`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ fileName, fileType: 'text/plain', textContent }),
@@ -163,7 +164,7 @@ export async function uploadMaterialToLesson(lessonId: string, fileName: string,
 }
 
 export async function deleteMaterial(materialId: string): Promise<void> {
-  const res = await fetch(`/api/materials/${materialId}`, { method: 'DELETE' });
+  const res = await fetchLumoApi(`/api/materials/${materialId}`, { method: 'DELETE' });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'No se pudo eliminar el material');
@@ -171,7 +172,7 @@ export async function deleteMaterial(materialId: string): Promise<void> {
 }
 
 export async function renameCourse(courseId: string, title: string): Promise<Course> {
-  const res = await fetch(`/api/courses/${courseId}`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title })
@@ -181,7 +182,7 @@ export async function renameCourse(courseId: string, title: string): Promise<Cou
 }
 
 export async function renameUnit(unitId: string, title: string): Promise<any> {
-  const res = await fetch(`/api/units/${unitId}`, {
+  const res = await fetchLumoApi(`/api/units/${unitId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title })
@@ -191,12 +192,12 @@ export async function renameUnit(unitId: string, title: string): Promise<any> {
 }
 
 export async function deleteUnit(unitId: string): Promise<void> {
-  const res = await fetch(`/api/units/${unitId}`, { method: 'DELETE' });
+  const res = await fetchLumoApi(`/api/units/${unitId}`, { method: 'DELETE' });
   if (!res.ok) await throwApiError(res, 'Error al eliminar la unidad');
 }
 
 export async function renameLesson(lessonId: string, title: string): Promise<any> {
-  const res = await fetch(`/api/lessons/${lessonId}`, {
+  const res = await fetchLumoApi(`/api/lessons/${lessonId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title })
@@ -206,18 +207,18 @@ export async function renameLesson(lessonId: string, title: string): Promise<any
 }
 
 export async function deleteLesson(lessonId: string): Promise<void> {
-  const res = await fetch(`/api/lessons/${lessonId}`, { method: 'DELETE' });
+  const res = await fetchLumoApi(`/api/lessons/${lessonId}`, { method: 'DELETE' });
   if (!res.ok) await throwApiError(res, 'Error al eliminar la lección');
 }
 
 export async function fetchActiveModel(): Promise<{ activeModel: string; provider: string; configured: boolean }> {
-  const res = await fetch('/api/active-model');
+  const res = await fetchLumoApi('/api/active-model');
   if (!res.ok) await throwApiError(res, 'No se pudo consultar OpenRouter');
   return res.json();
 }
 
 export async function fetchStudyPackage(lessonId: string): Promise<{ status: 'ready' | 'stale' | 'missing' | 'error'; studyPackage?: StudyPackage }> {
-  const res = await fetch(`/api/lessons/${lessonId}/study-package`);
+  const res = await fetchLumoApi(`/api/lessons/${lessonId}/study-package`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener el paquete de estudio');
@@ -229,7 +230,7 @@ export async function generateStudyPackage(lessonId: string, signal?: AbortSigna
   success: boolean;
   studyPackage?: StudyPackage;
 }> {
-  const res = await fetch(`/api/lessons/${lessonId}/study-package/generate`, {
+  const res = await fetchLumoApi(`/api/lessons/${lessonId}/study-package/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal
@@ -243,7 +244,7 @@ export async function generateStudyPackage(lessonId: string, signal?: AbortSigna
 }
 
 export async function fetchStudySession(lessonId: string): Promise<{ success: boolean; session: StudySession; deliveryState: any }> {
-  const res = await fetch(`/api/lessons/${lessonId}/study-session`, {
+  const res = await fetchLumoApi(`/api/lessons/${lessonId}/study-session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' }
   });
@@ -258,7 +259,7 @@ export async function fetchStudySessionOutcomeState(
   lessonId: string,
   sessionId: string
 ): Promise<{ success: boolean; sessionId: string; hasPersistedOutcomes: boolean; completedActivityIds: string[] }> {
-  const res = await fetch(`/api/lessons/${lessonId}/study-sessions/${sessionId}/outcomes`);
+  const res = await fetchLumoApi(`/api/lessons/${lessonId}/study-sessions/${sessionId}/outcomes`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'No se pudo comprobar el estado de la sesión');
@@ -267,7 +268,7 @@ export async function fetchStudySessionOutcomeState(
 }
 
 export async function fetchCourseLearningState(courseId: string): Promise<CourseLearningState> {
-  const res = await fetch(`/api/courses/${courseId}/learning-state`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/learning-state`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener el estado de aprendizaje del curso');
@@ -285,7 +286,7 @@ export async function submitStudyActivityOutcome(
   gamificationState: import('../types').GamificationState;
   status: string;
 }> {
-  const res = await fetch(`/api/lessons/${outcome.lessonId}/study-outcomes`, {
+  const res = await fetchLumoApi(`/api/lessons/${outcome.lessonId}/study-outcomes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...outcome, gamification })
@@ -317,7 +318,7 @@ export async function fetchUnitReviewWorkspace(
   masterySummary: import('../types').UnitMasterySummary;
   recentOutcomes: import('../types').ReviewActivityOutcome[];
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/workspace`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/workspace`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener espacio de trabajo de la unidad');
@@ -336,7 +337,7 @@ export async function fetchUnitReviewStatus(
   hasPackage: boolean;
   packageStatus: 'ready' | 'stale' | 'missing' | 'error';
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/status`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/status`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener estado de repaso de la unidad');
@@ -351,7 +352,7 @@ export async function fetchUnitReviewPackage(
   status: 'ready' | 'stale' | 'missing' | 'error';
   reviewPackage?: import('../types').ReviewPackage;
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/package`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/package`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener el paquete de repaso');
@@ -366,7 +367,7 @@ export async function generateUnitReviewPackage(
   success: boolean;
   reviewPackage?: import('../types').ReviewPackage;
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/package/generate`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/package/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' }
   });
@@ -385,7 +386,7 @@ export async function fetchUnitReviewSession(
   deliveryState: import('../types').ReviewPackageDeliveryState;
   reviewPackage: import('../types').ReviewPackage;
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/session`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' }
   });
@@ -417,7 +418,7 @@ export async function submitUnitReviewOutcome(
   gamificationState: import('../types').GamificationState;
   status: string;
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/outcomes`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/outcomes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...outcome, gamification })
@@ -433,7 +434,7 @@ export async function fetchUnitMastery(
   courseId: string,
   unitId: string
 ): Promise<import('../types').UnitMasterySummary> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/review/mastery`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/review/mastery`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener el resumen de dominio de la unidad');
@@ -455,7 +456,7 @@ export async function fetchGamificationState(
   const url = courseId
     ? `/api/courses/${encodeURIComponent(courseId)}/gamification/state${query}`
     : `/api/gamification/state${query}`;
-  const res = await fetch(url);
+  const res = await fetchLumoApi(url);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener el estado de gamificación');
@@ -468,7 +469,7 @@ export async function recordGamificationEventApi(
   event: import('../types').GamificationEvent,
   profileId?: string
 ): Promise<{ event: import('../types').GamificationEvent; state: import('../types').GamificationState }> {
-  const res = await fetch('/api/gamification/events', {
+  const res = await fetchLumoApi('/api/gamification/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ event, profileId })
@@ -492,7 +493,7 @@ export async function resetUnitProgressApi(
   clearedGamificationEventsCount: number;
   updatedGamificationState: import('../types').GamificationState;
 }> {
-  const res = await fetch(`/api/courses/${courseId}/units/${unitId}/reset-progress`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}/units/${unitId}/reset-progress`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ profileId })
@@ -514,7 +515,7 @@ export async function fetchSRSSummary(
   if (scope?.unitId) params.set('unitId', scope.unitId);
   if (scope?.lessonId) params.set('lessonId', scope.lessonId);
   const query = params.toString() ? `?${params.toString()}` : '';
-  const res = await fetch(`/api/courses/${courseId}/srs/summary${query}`);
+  const res = await fetchLumoApi(`/api/courses/${courseId}/srs/summary${query}`);
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || 'Error al obtener resumen de SRS');
@@ -524,7 +525,7 @@ export async function fetchSRSSummary(
 }
 
 export async function reconstructSRS(courseId: string, profileId?: string): Promise<import('../types').SRSSummary> {
-  const res = await fetch(`/api/courses/${courseId}/srs/reconstruct`, {
+  const res = await fetchLumoApi(`/api/courses/${courseId}/srs/reconstruct`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ profileId })

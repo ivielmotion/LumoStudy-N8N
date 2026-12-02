@@ -1,7 +1,8 @@
+import { fetchLumoApi } from "./apiTransport";
 import type { SmaNextView } from "../smaNextTypes";
 
 async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetchLumoApi(path, {
     signal,
     ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})
   });
