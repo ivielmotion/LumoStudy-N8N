@@ -35,7 +35,7 @@ export async function generateStructuredJson(options: StructuredGenerationOption
   if (!localUrl && !apiKey) throw new Error("OPENROUTER_API_KEY no configurada.");
 
   const provider = localUrl ? "Qwen" : "OpenRouter";
-  const timeout = AbortSignal.timeout(localUrl ? 720_000 : 120_000);
+  const timeout = AbortSignal.timeout(localUrl ? 25 * 60_000 : 120_000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   const response = await fetch(localUrl || "https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
